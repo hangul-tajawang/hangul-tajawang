@@ -1,13 +1,42 @@
 import { Metadata, ResolvingMetadata } from "next";
-import { SupabaseService } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
 import { LongPractice } from "@/components/long-practice/LongPractice";
 import { notFound } from "next/navigation";
-import React from "react";
+import React, { cache } from "react";
 
 // 캐싱으로 무분별한 SSR 트래픽 방지. 유저 창작글이라 갱신 지연은 무방.
 // 60초 → 300초 → 3600초: 5분 주기가 DO 큐(NEXT_CACHE_DO_QUEUE) 무료 한도를 넘겨 2026-09-11 완화.
 // 새 글 URL은 첫 요청 시 생성되므로 바로 뜨고, 수정·완주 수만 최대 1시간 늦게 반영된다.
 export const revalidate = 3600;
+
+// 동적 경로는 generateStaticParams가 있어야 revalidate(ISR)가 실제로 적용된다.
+// 없으면 매 요청이 no-store SSR이 되어 Googlebot 크롤마다 Supabase를 조회한다
+// (2026-11 DB 정체 때 크롤 응답이 수십 초로 늘어난 원인). 빈 배열 = 빌드 때는 만들지 않고 첫 방문 때 생성.
+export function generateStaticParams() {
+  return [];
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// DB가 멈춰도 페이지가 무한정 매달리지 않게 한다.
+const CONTENT_FETCH_TIMEOUT_MS = 8000;
+
+/**
+ * 없는 글이면 null(→ 404). 타임아웃·DB 오류는 throw한다.
+ * 오류를 404로 뭉개면 일시적 DB 장애 때 멀쩡한 글의 404가 1시간 캐시된다.
+ * cache()로 generateMetadata와 페이지 본문이 조회 1번을 공유한다.
+ */
+const getChallengeContent = cache(async (id: string) => {
+  if (!UUID_RE.test(id)) return null;
+  const { data, error } = await supabase
+    .from("typing_contents")
+    .select("*, profiles!typing_contents_author_id_fkey(nickname, avatar_url, best_speed), typing_comments(*, profiles(nickname, avatar_url))")
+    .eq("id", id)
+    .abortSignal(AbortSignal.timeout(CONTENT_FETCH_TIMEOUT_MS))
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return { ...data, comment_count: data.typing_comments?.length || 0 };
+});
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -16,7 +45,7 @@ interface Props {
 export async function generateMetadata({ params }: Props, parent: ResolvingMetadata): Promise<Metadata> {
   const { id } = await params;
   try {
-    const content = await SupabaseService.getContentById(id);
+    const content = await getChallengeContent(id);
     if (!content) return { title: "글을 찾을 수 없습니다." };
 
     return {
@@ -48,13 +77,8 @@ export async function generateMetadata({ params }: Props, parent: ResolvingMetad
 
 export default async function ChallengeDetailPage({ params }: Props) {
   const { id } = await params;
-  let content;
-  
-  try {
-    content = await SupabaseService.getContentById(id);
-  } catch (e) {
-    notFound();
-  }
+  const content = await getChallengeContent(id);
+  if (!content) notFound();
 
   // JSON-LD Schema
   const jsonLd = {
