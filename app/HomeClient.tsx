@@ -14,6 +14,7 @@ import Image from 'next/image';
 import { SupabaseService } from '@/lib/supabase';
 import { KeyboardAdBanner } from '@/components/layout/KeyboardAdBanner';
 import { HomeStart } from '@/components/home/HomeStart';
+import { HomeQuickPractice } from '@/components/home/HomeQuickPractice';
 
 interface Props {
   initialPopular: any[];
@@ -299,6 +300,7 @@ function HeroSection() {
         <p className="text-base md:text-lg text-zinc-600 max-w-2xl mb-6 md:mb-8 leading-relaxed break-keep">
           연습하고, 배우고, 마음에 남는 문장을 써보세요.
         </p>
+        <HomeQuickPractice />
         <HomeStart />
       </div>
     </section>
