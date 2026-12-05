@@ -26,7 +26,7 @@ export default async function Page({ params }: Props) {
   return (
     <div className="w-full py-8">
       <div className="text-center px-4 mb-4">
-        <Link href="/en/transcription" className="text-primary font-bold">All literature</Link>
+        <Link prefetch={false} href="/en/transcription" className="text-primary font-bold">All literature</Link>
         <p className="text-zinc-600 mt-3">Type the Korean text as shown. Your progress is saved on this browser; use My Library to continue later.</p>
       </div>
       <LongPractice initialTextId={id} />
@@ -35,7 +35,7 @@ export default async function Page({ params }: Props) {
         <p className="text-zinc-600 mb-6">{work.en} by {work.author}. This is a Korean typing exercise, not an English translation of the work. {work.type === 'Novel' ? 'The practice text is an excerpt.' : ''}</p>
         <div lang="ko" className="whitespace-pre-wrap leading-loose bg-surface-low rounded-2xl p-6">{text.content}</div>
         <nav aria-label="Literature collection" className="flex flex-wrap gap-4 mt-8">
-          {FEATURED_WORKS.filter(other => other.id !== id).map(other => <Link key={other.id} href={`/en/transcription/${other.id}`} className="text-primary font-semibold">{other.en}</Link>)}
+          {FEATURED_WORKS.filter(other => other.id !== id).map(other => <Link prefetch={false} key={other.id} href={`/en/transcription/${other.id}`} className="text-primary font-semibold">{other.en}</Link>)}
         </nav>
       </section>
     </div>

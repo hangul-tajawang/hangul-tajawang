@@ -18,7 +18,7 @@ export function EnglishPracticeDetail({ kind, id }: { readonly kind: 'word' | 's
   return (
     <div className="w-full py-8 text-on-surface">
       <header className="max-w-4xl mx-auto text-center px-4 mb-6">
-        <Link href={`/en/practice/${kind}`} className="text-sm font-semibold text-primary">All {kind === 'word' ? 'word stages' : 'sentence themes'}</Link>
+        <Link prefetch={false} href={`/en/practice/${kind}`} className="text-sm font-semibold text-primary">All {kind === 'word' ? 'word stages' : 'sentence themes'}</Link>
         <h1 className="text-3xl md:text-4xl font-bold mt-4 mb-3">{entry.label.title}: Korean {kind === 'word' ? 'Word' : 'Sentence'} Practice</h1>
         <p className="text-zinc-600">{entry.label.description} Enable your Korean keyboard and type the text shown. Controls and results are in English.</p>
       </header>
@@ -29,8 +29,8 @@ export function EnglishPracticeDetail({ kind, id }: { readonly kind: 'word' | 's
           {entry.texts.map((text, i) => <li key={i} className="bg-surface-low p-4 rounded-xl">{text}</li>)}
         </ul>
         <nav aria-label="Practice stages" className="flex flex-wrap justify-between gap-4 mt-8">
-          {previous && <Link href={`/en/practice/${kind}/${previous.id}`} className="text-primary font-bold">Previous: {previous.label?.title}</Link>}
-          {next && <Link href={`/en/practice/${kind}/${next.id}`} className="text-primary font-bold">Next: {next.label?.title}</Link>}
+          {previous && <Link prefetch={false} href={`/en/practice/${kind}/${previous.id}`} className="text-primary font-bold">Previous: {previous.label?.title}</Link>}
+          {next && <Link prefetch={false} href={`/en/practice/${kind}/${next.id}`} className="text-primary font-bold">Next: {next.label?.title}</Link>}
         </nav>
       </section>
     </div>
